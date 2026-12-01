@@ -82,7 +82,7 @@
     .field { margin-bottom: 16px; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-    input[type="text"] {
+    input[type="text"], select {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--border);
@@ -90,7 +90,7 @@
       font-size: 14px;
       background: #f9fafb;
     }
-    input[type="text"]:focus { outline: 2px solid var(--green-btn); background: #fff; }
+    input[type="text"]:focus, select:focus { outline: 2px solid var(--green-btn); background: #fff; }
     .section-title { font-size: 13px; font-weight: 700; margin: 18px 0 2px; }
     .section-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
     .dropzone {
@@ -215,7 +215,7 @@
         <div class="term-preview-label">PREVIEW TERMINAL</div>
         <div class="term-preview">
           <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
-          <div><span id="prev-user" style="color:#4ec9b0">user@host</span>:<span id="prev-path" style="color:#569cd6">~/project</span>$ <span style="color:#fff">./main</span></div>
+          <div id="term-preview-line"></div>
         </div>
       </div>
       <div class="sidebar-foot">Pastikan informasi yang dimasukkan sudah sesuai sebelum dikirim.</div>
@@ -244,6 +244,15 @@
 
       <div class="section-title">Environment terminal</div>
       <div class="section-sub">Sesuai tampilan terminal saat program dijalankan.</div>
+
+      <div class="field">
+        <label for="osMode">Mode Terminal</label>
+        <select id="osMode">
+          <option value="linux" selected>Linux (: ... $)</option>
+          <option value="mac">Mac (%)</option>
+          <option value="windows">Windows (&gt;)</option>
+        </select>
+      </div>
 
       <div class="row">
         <div class="field">
@@ -284,6 +293,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://esm.sh/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
 
     const $ = (id) => document.getElementById(id);
+    const osModeInput = $('osMode');
     const userHostInput = $('userHost');
     const pathInput = $('pathOutput');
     const pdfInput = $('pdfFile');
@@ -291,10 +301,23 @@
     const submitBtn = $('submitBtn');
     const errorMsg = $('errorMsg');
 
-    const updatePreview = () => {
-      $('prev-user').textContent = userHostInput.value || 'user@host';
-      $('prev-path').textContent = pathInput.value || '~/project';
+    const formatPromptHtml = () => {
+      const user = userHostInput.value || 'user@host';
+      const path = pathInput.value || '~/project';
+      const mode = osModeInput.value;
+      if (mode === 'windows') {
+        return `<span style="color:#569cd6">${path}</span>&gt; <span style="color:#fff">.\\main.exe</span>`;
+      }
+      if (mode === 'mac') {
+        return `<span style="color:#4ec9b0">${user}</span> <span style="color:#569cd6">${path}</span> % <span style="color:#fff">./main</span>`;
+      }
+      return `<span style="color:#4ec9b0">${user}</span>:<span style="color:#569cd6">${path}</span>$ <span style="color:#fff">./main</span>`;
     };
+
+    const updatePreview = () => {
+      $('term-preview-line').innerHTML = formatPromptHtml();
+    };
+    osModeInput.addEventListener('change', updatePreview);
     userHostInput.addEventListener('input', updatePreview);
     pathInput.addEventListener('input', updatePreview);
     updatePreview();
@@ -365,7 +388,7 @@
           <div class="page-break"></div>
           <div class="report-label">Output</div>
           <div class="term-output-box">
-            <div><span style="color:#4ec9b0;font-weight:600">${userHostInput.value}</span>:<span style="color:#569cd6;font-weight:600">${pathInput.value}</span>$ ./main</div>
+            <div>${formatPromptHtml()}</div>
             <pre>${data.terminalOutput}</pre>
           </div>
           <p class="desc">${data.explanation}</p>`;
