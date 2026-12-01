@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TP Report Generator</title>
+  <style>
+    :root {
+      --green-dark: #163326;
+      --green-btn: #1f5c41;
+      --green-btn-hover: #184934;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --bg: #f3f4f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 960px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+    }
+    @media (max-width: 820px) {
+      .card { grid-template-columns: 1fr; }
+    }
+    .sidebar {
+      background: var(--green-dark);
+      color: #fff;
+      padding: 36px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #d1fae5;
+      margin-bottom: 18px;
+    }
+    .sidebar h1 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; }
+    .sidebar p { font-size: 14px; color: #cbd5e1; line-height: 1.5; margin: 0 0 24px; }
+    .term-preview-label { font-size: 11px; letter-spacing: 0.08em; color: #94a3b8; margin-bottom: 8px; }
+    .term-preview {
+      background: #0f241b;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.5px;
+    }
+    .dots { display: flex; gap: 6px; margin-bottom: 10px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .dot.r { background: #ff5f56; }
+    .dot.y { background: #ffbd2e; }
+    .dot.g { background: #27c93f; }
+    .sidebar-foot { font-size: 12px; color: #94a3b8; margin-top: 24px; }
+
+    .main { padding: 36px 40px; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--green-btn); margin-bottom: 4px; }
+    .main h2 { margin: 0 0 4px; font-size: 22px; }
+    .sub { margin: 0 0 22px; font-size: 13px; color: var(--muted); }
+    .field { margin-bottom: 16px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #f9fafb;
+    }
+    input[type="text"]:focus { outline: 2px solid var(--green-btn); background: #fff; }
+    .section-title { font-size: 13px; font-weight: 700; margin: 18px 0 2px; }
+    .section-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .dropzone {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      background: #f9fafb;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .dropzone.has-file { border-color: var(--green-btn); color: var(--green-btn); font-weight: 600; }
+    .btn {
+      width: 100%;
+      margin-top: 18px;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: var(--green-btn);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--green-btn-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .error { color: #dc2626; font-size: 13px; margin-top: 10px; }
+
+    /* Result / Report View */
+    #result-view { display: none; width: 100%; max-width: 820px; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+    .toolbar button {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .btn-primary { background: var(--green-btn); color: #fff; }
+    .report-sheet {
+      background: #fff;
+      padding: 2.54cm;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      font-family: "Times New Roman", Times, serif;
+      font-size: 11pt;
+      line-height: 1.4;
+      color: #000;
+    }
+    .report-header { margin-bottom: 14pt; }
+    .report-label { margin: 0 0 8pt; }
+    .codesnap-frame {
+      background: #abb8c3;
+      padding: 28px;
+      margin-bottom: 14pt;
+    }
+    .codesnap-win {
+      background: #151718;
+      border-radius: 6px;
+      padding: 16px;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.45);
+    }
+    .codesnap-win pre.shiki {
+      background: transparent !important;
+      margin: 0;
+      padding: 0;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      counter-reset: line;
+      overflow-x: auto;
+    }
+    .codesnap-win pre.shiki code { display: flex; flex-direction: column; white-space: normal; }
+    .codesnap-win pre.shiki .line { display: flex; white-space: pre; min-height: 1.45em; }
+    .codesnap-win pre.shiki .line span { font-style: normal !important; }
+    .codesnap-win pre.shiki .line::before {
+      counter-increment: line;
+      content: counter(line);
+      display: inline-block;
+      width: 2rem;
+      margin-right: 1rem;
+      text-align: right;
+      color: #636d83;
+    }
+    .term-output-box {
+      background: #1e1e1e;
+      color: #cccccc;
+      padding: 12px 14px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      line-height: 1.35;
+      margin-bottom: 12pt;
+    }
+    .term-output-box pre { margin: 0; white-space: pre-wrap; font-family: inherit; }
+    .page-break { page-break-before: always; }
+    .desc { text-align: left; margin: 0; }
+
+    @media print {
+      @page { size: A4; margin: 2.54cm; }
+      body { background: #fff; padding: 0; display: block; }
+      #form-view, .toolbar { display: none !important; }
+      #result-view { display: block !important; max-width: none; }
+      .report-sheet { box-shadow: none; padding: 0; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="form-view" class="card">
+    <div class="sidebar">
+      <div>
+        <div class="badge">SUBMISSION FORM</div>
+        <h1>Lengkapi data tugasmu.</h1>
+        <p>Unggah modul PDF dan masukkan detail environment yang digunakan saat menjalankan kode.</p>
+        <div class="term-preview-label">PREVIEW TERMINAL</div>
+        <div class="term-preview">
+          <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+          <div><span id="prev-user" style="color:#4ec9b0">user@host</span>:<span id="prev-path" style="color:#569cd6">~/project</span>$ <span style="color:#fff">./main</span></div>
+        </div>
+      </div>
+      <div class="sidebar-foot">Pastikan informasi yang dimasukkan sudah sesuai sebelum dikirim.</div>
+    </div>
+
+    <div class="main">
+      <div class="eyebrow">DATA PENGUMPULAN</div>
+      <h2>Informasi mahasiswa</h2>
+      <p class="sub">Semua kolom wajib diisi.</p>
+
+      <div class="field">
+        <label for="nama">Nama lengkap</label>
+        <input id="nama" type="text" placeholder="Masukkan nama lengkap" required />
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="nim">NIM</label>
+          <input id="nim" type="text" placeholder="Contoh: 108072500084" required />
+        </div>
+        <div class="field">
+          <label for="kelas">Kelas</label>
+          <input id="kelas" type="text" placeholder="Contoh: IF-05-04" required />
+        </div>
+      </div>
+
+      <div class="section-title">Environment terminal</div>
+      <div class="section-sub">Sesuai tampilan terminal saat program dijalankan.</div>
+
+      <div class="row">
+        <div class="field">
+          <label for="userHost">User@host</label>
+          <input id="userHost" type="text" value="dhikskuy@dhikskuy-ThinkPad-Herrscher" />
+        </div>
+        <div class="field">
+          <label for="pathOutput">Path output</label>
+          <input id="pathOutput" type="text" value="~/code/cpp/tp12" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>File Modul PDF</label>
+        <div id="dropzone" class="dropzone">
+          Pilih atau tarik file PDF modul ke sini (Maks. 10 MB)
+          <input id="pdfFile" type="file" accept="application/pdf" hidden />
+        </div>
+      </div>
+
+      <button id="submitBtn" class="btn">Generate Laporan PDF</button>
+      <div id="errorMsg" class="error"></div>
+    </div>
+  </div>
+
+  <div id="result-view">
+    <div class="toolbar">
+      <button id="backBtn" class="btn-secondary">← Kembali</button>
+      <button id="downloadBtn" class="btn-primary">Download PDF (A4)</button>
+    </div>
+    <div id="report-sheet" class="report-sheet"></div>
+  </div>
+
+  <script type="module">
+    import { codeToHtml } from 'https://esm.sh/shiki@1';
+    import * as pdfjsLib from 'https://esm.sh/pdfjs-dist@4.10.38';
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://esm.sh/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+
+    const $ = (id) => document.getElementById(id);
+    const userHostInput = $('userHost');
+    const pathInput = $('pathOutput');
+    const pdfInput = $('pdfFile');
+    const dropzone = $('dropzone');
+    const submitBtn = $('submitBtn');
+    const errorMsg = $('errorMsg');
+
+    const updatePreview = () => {
+      $('prev-user').textContent = userHostInput.value || 'user@host';
+      $('prev-path').textContent = pathInput.value || '~/project';
+    };
+    userHostInput.addEventListener('input', updatePreview);
+    pathInput.addEventListener('input', updatePreview);
+    updatePreview();
+
+    dropzone.addEventListener('click', () => pdfInput.click());
+    pdfInput.addEventListener('change', () => {
+      if (pdfInput.files[0]) {
+        dropzone.textContent = pdfInput.files[0].name;
+        dropzone.classList.add('has-file');
+      }
+    });
+
+    async function extractPdfText(file) {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      let text = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        text += content.items.map((it) => it.str).join(' ') + '\n';
+      }
+      return text;
+    }
+
+    submitBtn.addEventListener('click', async () => {
+      errorMsg.textContent = '';
+      const nama = $('nama').value.trim();
+      const nim = $('nim').value.trim();
+      const kelas = $('kelas').value.trim();
+      const file = pdfInput.files[0];
+
+      if (!nama || !nim || !kelas || !file) {
+        errorMsg.textContent = 'Semua kolom dan file PDF wajib diisi.';
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Memproses PDF & AI...';
+
+      try {
+        const pdfText = await extractPdfText(file);
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nama, nim, kelas, pdfText })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal generate laporan.');
+
+        const sheet = $('report-sheet');
+        sheet.innerHTML = `<div class="report-header">Nama : ${nama}<br>NIM : ${nim}<br>Kelas : ${kelas}</div>`;
+
+        for (let i = 0; i < data.files.length; i++) {
+          const f = data.files[i];
+          if (i > 0) sheet.innerHTML += '<div class="page-break"></div>';
+          const highlighted = await codeToHtml(f.content, { lang: 'cpp', theme: 'material-theme-darker' });
+          sheet.innerHTML += `
+            <div class="report-label">${f.name}</div>
+            <div class="codesnap-frame">
+              <div class="codesnap-win">
+                <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+                ${highlighted}
+              </div>
+            </div>`;
+        }
+
+        sheet.innerHTML += `
+          <div class="page-break"></div>
+          <div class="report-label">Output</div>
+          <div class="term-output-box">
+            <div><span style="color:#4ec9b0;font-weight:600">${userHostInput.value}</span>:<span style="color:#569cd6;font-weight:600">${pathInput.value}</span>$ ./main</div>
+            <pre>${data.terminalOutput}</pre>
+          </div>
+          <p class="desc">${data.explanation}</p>`;
+
+        $('form-view').style.display = 'none';
+        $('result-view').style.display = 'block';
+      } catch (err) {
+        errorMsg.textContent = err.message;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Generate Laporan PDF';
+      }
+    });
+
+    $('backBtn').addEventListener('click', () => {
+      $('result-view').style.display = 'none';
+      $('form-view').style.display = 'grid';
+    });
+
+    $('downloadBtn').addEventListener('click', () => window.print());
+  </script>
+</body>
+</html>
