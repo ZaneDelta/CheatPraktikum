@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TP Report Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
   <style>
     :root {
       --green-dark: #163326;
@@ -395,6 +396,7 @@
 
         $('form-view').style.display = 'none';
         $('result-view').style.display = 'block';
+        setTimeout(() => $('downloadBtn').click(), 200);
       } catch (err) {
         errorMsg.textContent = err.message;
       } finally {
@@ -408,7 +410,34 @@
       $('form-view').style.display = 'grid';
     });
 
-    $('downloadBtn').addEventListener('click', () => window.print());
+    $('downloadBtn').addEventListener('click', async () => {
+      const btn = $('downloadBtn');
+      const sheet = $('report-sheet');
+      btn.disabled = true;
+      btn.textContent = 'Membuat PDF...';
+
+      const prevPadding = sheet.style.padding;
+      const prevShadow = sheet.style.boxShadow;
+      sheet.style.padding = '0';
+      sheet.style.boxShadow = 'none';
+
+      const nim = $('nim').value.trim() || 'laporan';
+      try {
+        await html2pdf().set({
+          margin: 25.4,
+          filename: `laporan_${nim}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'] }
+        }).from(sheet).save();
+      } finally {
+        sheet.style.padding = prevPadding;
+        sheet.style.boxShadow = prevShadow;
+        btn.disabled = false;
+        btn.textContent = 'Download PDF (A4)';
+      }
+    });
   </script>
 </body>
 </html>
